@@ -1,6 +1,7 @@
 ## Circuit: ESP32 + TMC2209 + 12V stepper (curtain controller) — UART mode
 
 Current drawing: `stepper-tmc2209.png`
+Module pinout reference: `tmc2209-v1.3-pinout.webp`
 (The older `stepper.png` / `stepper.excalidraw` describe the superseded A4988 draft.)
 
 ### Blocks (plain rectangles with labels)
@@ -29,23 +30,22 @@ Current drawing: `stepper-tmc2209.png`
 - ESP32 GPIO26 -> TMC2209 STEP
 - ESP32 GPIO27 -> TMC2209 DIR
 - ESP32 GPIO25 -> TMC2209 EN        (active-low: high = driver off)
-- ESP32 GPIO16 -> 1k resistor -> TMC2209 PDN_UART   (UART TX)
-- ESP32 GPIO17 <- TMC2209 PDN_UART                   (UART RX, direct)
+- ESP32 GPIO16 -> TMC2209 RX   (V1.3 has the 1k in series on the RX pad)
+- ESP32 GPIO17 <- TMC2209 TX   (direct)
 - TMC2209 MS1 -> GND                (UART address 0)
 - TMC2209 MS2 -> GND                (UART address 0)
 - TMC2209 CLK -> GND                (internal clock)
-- TMC2209 DIAG -> ESP32 GPIO18      (optional, StallGuard end-stop)
+- (V1.3 has no DIAG pad; StallGuard is read over UART as SG_RESULT)
 
 ### Motor connections
-- TMC2209 OA1->A+, OA2->A-, OB1->B+, OB2->B-
-- (clones may label these 1A/1B/2A/2B instead)
+- TMC2209 A1->A+, A2->A-, B1->B+, B2->B-
 
 ### Why UART mode
 - Current set in software (IHOLD_IRUN), no Vref pot
 - Microstepping set in software (CHOPCONF MRES), pins MS1/MS2 only set the address
 - StealthChop (quiet) or SpreadCycle (torque) selectable at runtime
 - SG_RESULT / DRV_STATUS readable: stall, over-temperature, open-load diagnostics
-- DIAG can later replace limit switches via StallGuard
+- SG_RESULT can later replace limit switches via software stall detection
 
 ### Style (keep it simple and standard)
 - Left->right: Power -> Buck/ESP32 -> TMC2209 -> Motor

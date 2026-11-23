@@ -1,5 +1,7 @@
 # Wiring & bring-up — ESP32 + TMC2209
 
+Module pinout: [`circuit.sch/tmc2209-v1.3-pinout.webp`](../circuit.sch/tmc2209-v1.3-pinout.webp)
+
 Current schematic: [`circuit.sch/stepper-tmc2209.png`](../circuit.sch/stepper-tmc2209.png)
 (spec in [`circuit.sch/simple.txt`](../circuit.sch/simple.txt)).
 
@@ -10,16 +12,15 @@ Current schematic: [`circuit.sch/stepper-tmc2209.png`](../circuit.sch/stepper-tm
 | GPIO26 | STEP | RMT pulse output (2 µs high) |
 | GPIO27 | DIR | high = "up" |
 | GPIO25 | EN | **active-low**: high = driver off / motor free |
-| GPIO16 | PDN_UART **via 1 kΩ** | UART TX, 115200 8N1 |
-| GPIO17 | PDN_UART | UART RX, direct (single-wire bus) |
+| GPIO16 | **RX** pad | UART TX, 115200 8N1 (V1.3 has the 1 kΩ in series) |
+| GPIO17 | **TX** pad | UART RX, direct |
 | 3V3 | VIO | **never 5 V** — logic thresholds follow VIO |
 | GND | GND | common with PSU + buck |
-| GPIO18 (optional) | DIAG | StallGuard end-stop, not used yet |
 | — | MS1 → GND | UART address 0 |
 | — | MS2 → GND | UART address 0 |
 | — | CLK → GND | internal clock |
-| 12 V | VM | 100 µF + 100 nF close to the module |
-| — | OA1 / OA2 / OB1 / OB2 | motor coil A / coil B |
+| — | A1 / A2 / B1 / B2 | motor coil A / coil B |
+| 12 V | VS | motor supply (= VM on other labels) |
 
 Power: 12 V → buck → 5 V → ESP32 `5V`. ESP32 `3V3` → TMC `VIO`.
 
@@ -29,7 +30,8 @@ Power: 12 V → buck → 5 V → ESP32 `5V`. ESP32 `3V3` → TMC `VIO`.
 2. Wire the common ground first (PSU, buck, ESP32, TMC2209).
 3. Verify with a multimeter that the motor's two coils read ~1–3 Ω each
    (OA1–OA2 and OB1–OB2); never connect a coil pair across the two coils.
-4. Double-check **VIO = 3.3 V** and the 1 kΩ resistor is in the TX line.
+4. Double-check **VIO = 3.3 V**. On the BTT V1.3 the 1 kΩ is on the `RX` pad,
+   so ESP32 TX goes straight to `RX` and ESP32 RX to `TX` — no extra resistor.
 5. Seat the TMC2209 with the correct orientation (EN/STEP side vs VM side —
    reversing a stepstick destroys it).
 6. Power on and confirm 12 V at VM, 5 V at the ESP32, 3.3 V at VIO.

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Stepper Curtain</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="logo">◧</span>
+    <div class="titles">
+      <h1>Curtain</h1>
+      <p id="ssid">stepper</p>
+    </div>
+  </div>
+  <div class="pill" id="link"><span class="dot"></span><span id="linkText">connecting</span></div>
+</header>
+
+<main>
+  <section class="readout card">
+    <div class="posline">
+      <span id="pos">0</span><small>µsteps</small>
+    </div>
+    <div class="subline">
+      <span id="rev">0.00 rev</span>
+      <span id="dir" class="dir">—</span>
+    </div>
+  </section>
+
+  <section class="jog">
+    <button id="up" class="jogbtn up" aria-label="Jog up">
+      <span class="glyph">▲</span><span class="label">UP</span>
+    </button>
+    <button id="stop" class="stopbtn" aria-label="Stop">
+      <span class="glyph">■</span><span class="label">STOP</span>
+    </button>
+    <button id="down" class="jogbtn down" aria-label="Jog down">
+      <span class="glyph">▼</span><span class="label">DOWN</span>
+    </button>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <label for="speed">Speed</label>
+      <output id="sps">800 <small>steps/s</small></output>
+    </div>
+    <input id="speed" type="range" min="100" max="4000" step="50" value="800">
+    <div class="row tiny muted"><span>slow</span><span>fast</span></div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <label for="enable">Driver enable</label>
+      <label class="switch"><input id="enable" type="checkbox"><span></span></label>
+    </div>
+    <div class="row muted">
+      <span>TMC2209</span>
+      <span id="driver" class="badge">—</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <label>Events</label>
+      <button id="clear" class="ghost">clear</button>
+    </div>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<div id="offline" class="offline hidden">connection lost — reconnecting…</div>
+<script src="/app.js"></script>
+</body>
+</html>

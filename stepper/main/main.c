@@ -21,6 +21,8 @@
 #include "console.h"
 #include "motion.h"
 #include "tmc2209.h"
+#include "web_server.h"
+#include "wifi_ap.h"
 
 static const char *TAG = "stepper";
 
@@ -71,6 +73,14 @@ void app_main(void)
     /* Driver config first: it must be quiet before any STEP pulses appear. */
     ESP_ERROR_CHECK(tmc2209_init());
     ESP_ERROR_CHECK(motion_init());
+
+    /*
+     * WiFi/netif first: esp_netif_create_default_wifi_ap() brings up the TCP/IP
+     * thread. Starting httpd before that makes its listening socket assert in
+     * lwIP ("Invalid mbox"). The AP itself comes up asynchronously afterwards.
+     */
+    ESP_ERROR_CHECK(wifi_ap_start());
+    ESP_ERROR_CHECK(web_server_start());
 
 #if STEPPER_ENABLE_CONSOLE_REPL
     console_start();

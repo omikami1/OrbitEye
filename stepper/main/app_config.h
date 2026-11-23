@@ -4,16 +4,18 @@
 #include "driver/uart.h"
 
 /*
- * TMC2209 wiring (see circuit.sch/simple.txt)
+ * TMC2209 wiring (see circuit.sch/simple.txt and tmc2209-v1.3-pinout.webp)
  *
  *   ESP32 GPIO26 -> STEP
  *   ESP32 GPIO27 -> DIR
  *   ESP32 GPIO25 -> EN      (active-low)
- *   ESP32 GPIO16 -> 1k -> PDN_UART   (UART TX)
- *   ESP32 GPIO17 <- PDN_UART         (UART RX)
+ *   ESP32 GPIO16 -> module RX     (BTT V1.3 already has 1 k in series on RX)
+ *   ESP32 GPIO17 <- module TX     (direct)
  *
  * MS1/MS2 tied to GND  -> UART address 0
  * CLK tied to GND      -> internal clock
+ *
+ * BTT V1.3 has no DIAG pad; stall monitoring is done over UART (SG_RESULT).
  *
  * IMPORTANT: TMC2209 VIO must be 3.3 V. Its logic thresholds are referenced
  * to VIO, so powering VIO from 5 V makes 3.3 V ESP32 signals marginal.
@@ -24,9 +26,6 @@
 
 #define PIN_TMC_TX GPIO_NUM_16
 #define PIN_TMC_RX GPIO_NUM_17
-
-/* Optional: DIAG output for StallGuard-based end-stop detection (not wired yet) */
-#define PIN_TMC_DIAG GPIO_NUM_18
 
 #define TMC_UART_PORT UART_NUM_1
 #define TMC_UART_BAUD 115200
@@ -74,6 +73,12 @@
  * the motion task stops. 0 = disabled (bench/console mode).
  */
 #define STEPPER_DEADMAN_MS 2000
+
+/* SoftAP portal */
+#define STEPPER_AP_SSID_PREFIX "Stepper-"
+#define STEPPER_AP_PASSWORD    "curtain123"   /* >= 8 chars = WPA2, "" = open */
+#define STEPPER_AP_CHANNEL     6
+#define STEPPER_AP_MAX_CONN    4
 
 /* Console REPL for bench testing (dev only). */
 #define STEPPER_ENABLE_CONSOLE_REPL 1
