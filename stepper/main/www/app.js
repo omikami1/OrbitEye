@@ -16,6 +16,8 @@ let holdDir = null;
 let pingTimer = null;
 let speedTimer = null;
 let speedDragging = false;
+let reconnectTimer = null;
+let lastMsgAt = 0;
 
 const state = {
   pos: 0, sps: 800, moving: false, en: false, dir: "up",
@@ -101,7 +103,6 @@ el.stop.addEventListener("pointerdown", (e) => {
 });
 
 window.addEventListener("blur", endHold);
-document.addEventListener("visibilitychange", () => { if (document.hidden) endHold(); });
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") startHold("up");
@@ -168,36 +169,110 @@ function handleMessage(msg) {
 
 /* -------------------------------------------------------------- connection */
 
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connect();
+  }, retryDelay);
+  retryDelay = Math.min(retryDelay * 2, 5000);
+}
+
 function connect() {
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
   const proto = location.protocol === "https:" ? "wss" : "ws";
   setLink("", "connecting");
-  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  const sock = new WebSocket(`${proto}://${location.host}/ws`);
+  ws = sock;
 
-  ws.addEventListener("open", () => {
+  sock.addEventListener("open", () => {
+    if (sock !== ws) return;
     connected = true;
+    lastMsgAt = Date.now();
     retryDelay = 400;
     setLink("online", "live");
     el.offline.classList.add("hidden");
+    logLine("socket open");
     /* Sync the slider to what the controller reports. */
     send({ cmd: "speed", sps: Number(el.speed.value) });
   });
 
-  ws.addEventListener("message", (ev) => {
+  sock.addEventListener("message", (ev) => {
+    if (sock !== ws) return;
+    lastMsgAt = Date.now();
     try { handleMessage(JSON.parse(ev.data)); } catch (_) {}
   });
 
-  ws.addEventListener("close", () => {
+  sock.addEventListener("close", () => {
+    if (sock !== ws) return;   /* superseded by a newer socket */
     connected = false;
     endHold();
     stopPing();
     setLink("offline", "offline");
     el.offline.classList.remove("hidden");
-    setTimeout(connect, retryDelay);
-    retryDelay = Math.min(retryDelay * 2, 5000);
+    scheduleReconnect();
   });
 
-  ws.addEventListener("error", () => { try { ws.close(); } catch (_) {} });
+  sock.addEventListener("error", () => { try { sock.close(); } catch (_) {} });
 }
+
+/* Tear down a socket we no longer trust and start a clean one immediately. */
+function forceReconnect(reason) {
+  logLine(`reconnecting: ${reason}`);
+  const old = ws;
+  ws = null;                   /* ignore the old socket's late events */
+  connected = false;
+  endHold();
+  stopPing();
+  try { if (old) old.close(); } catch (_) {}
+  setLink("offline", "reconnecting");
+  el.offline.classList.remove("hidden");
+  retryDelay = 400;
+  connect();
+}
+
+/*
+ * The server streams state at 10 Hz. Silence therefore means the socket is
+ * wedged (phone slept, NAT/AP dropped it, httpd gone) even though readyState
+ * still says OPEN. Half-open sockets never fire "close" by themselves.
+ */
+setInterval(() => {
+  if (connected && Date.now() - lastMsgAt > 5000) {
+    forceReconnect("no telemetry for 5 s");
+  }
+}, 1000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    endHold();
+    return;
+  }
+  if (!connected) {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    retryDelay = 400;
+    connect();
+  } else if (Date.now() - lastMsgAt > 3000) {
+    forceReconnect("resumed with a stale socket");
+  }
+});
+
+window.addEventListener("online", () => {
+  if (!connected) {
+    retryDelay = 400;
+    connect();
+  }
+});
+
+/* Close cleanly so the ESP frees the client slot right away. */
+window.addEventListener("pagehide", () => {
+  connected = false;
+  try { if (ws) ws.close(); } catch (_) {}
+});
 
 render();
 connect();

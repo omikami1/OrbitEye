@@ -59,6 +59,25 @@ Power: 12 V → buck → 5 V → ESP32 `5V`. ESP32 `3V3` → TMC `VIO`.
 - Size the 12 V supply for the motor: ≥ 1 A per phase is a safe starting point
   for a typical NEMA17 at 800 mA RMS.
 
+## Portal / WiFi
+
+- **Socket health**: the ESP sends a WebSocket PING every 3 s; the browser
+  answers with PONG. A client that stays silent for 12 s is closed and its slot
+  freed, so a reconnecting phone never ends up behind zombie sessions.
+- **Idle phones**: the SoftAP no longer deauths an idle station after 300 s
+  (`STEPPER_AP_INACTIVE_S`) and delivers buffered traffic on every beacon
+  (DTIM = 1). The page also forces a clean reconnect if it sees no telemetry
+  for 5 s, which covers half-open sockets after phone sleep.
+- **Diagnostics**: serial command `net` prints associated stations, registered
+  WS clients and free/heap-high-water. Watch `heap` across connect/disconnect
+  cycles; it should return to the same value (a falling value means a leak).
+- **Expected log on connect/disconnect**:
+  `station joined ... (aid N, heap ...)` / `ws client 5 connected (1 total, heap ...)`
+  then `ws client 5 gone (0 total, heap ...)` when the page closes.
+- If the portal is unreachable but the AP is up, check `net`: `ws clients`
+  stuck above 0 with no browser open is the signature of a stale session (now
+  reaped automatically).
+
 ## Rebuild / flash
 
 ```sh

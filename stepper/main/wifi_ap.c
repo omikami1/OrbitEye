@@ -13,8 +13,10 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
+#include "esp_system.h"
 #include "esp_wifi.h"
 #include "nvs_flash.h"
+#include <inttypes.h>
 
 static const char *TAG = "wifi_ap";
 
@@ -27,12 +29,14 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
                  s_ssid, STEPPER_AP_CHANNEL, STEPPER_AP_MAX_CONN);
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STACONNECTED) {
         wifi_event_ap_staconnected_t *e = (wifi_event_ap_staconnected_t *)data;
-        ESP_LOGI(TAG, "client joined %02x:%02x:%02x:%02x:%02x:%02x",
-                 e->mac[0], e->mac[1], e->mac[2], e->mac[3], e->mac[4], e->mac[5]);
+        ESP_LOGI(TAG, "station joined %02x:%02x:%02x:%02x:%02x:%02x (aid %u, heap %" PRIu32 ")",
+                 e->mac[0], e->mac[1], e->mac[2], e->mac[3], e->mac[4], e->mac[5],
+                 e->aid, esp_get_free_heap_size());
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STADISCONNECTED) {
         wifi_event_ap_stadisconnected_t *e = (wifi_event_ap_stadisconnected_t *)data;
-        ESP_LOGI(TAG, "client left %02x:%02x:%02x:%02x:%02x:%02x",
-                 e->mac[0], e->mac[1], e->mac[2], e->mac[3], e->mac[4], e->mac[5]);
+        ESP_LOGW(TAG, "station left %02x:%02x:%02x:%02x:%02x:%02x (reason %u, heap %" PRIu32 ")",
+                 e->mac[0], e->mac[1], e->mac[2], e->mac[3], e->mac[4], e->mac[5],
+                 e->reason, esp_get_free_heap_size());
     }
 }
 
@@ -47,6 +51,15 @@ static void ip_event_handler(void *arg, esp_event_base_t base, int32_t id, void 
 const char *wifi_ap_ssid(void)
 {
     return s_ssid;
+}
+
+int wifi_ap_sta_count(void)
+{
+    wifi_sta_list_t list;
+    if (esp_wifi_ap_get_sta_list(&list) != ESP_OK) {
+        return -1;
+    }
+    return list.num;
 }
 
 esp_err_t wifi_ap_start(void)
@@ -85,6 +98,9 @@ esp_err_t wifi_ap_start(void)
     wifi_cfg.ap.channel = STEPPER_AP_CHANNEL;
     wifi_cfg.ap.max_connection = STEPPER_AP_MAX_CONN;
     wifi_cfg.ap.beacon_interval = 100;
+    /* Deliver buffered unicast on every beacon so a sleeping phone answers
+     * within ~100 ms instead of waiting for the next DTIM window. */
+    wifi_cfg.ap.dtim_period = 1;
 
     if (strlen(STEPPER_AP_PASSWORD) >= 8) {
         memcpy(wifi_cfg.ap.password, STEPPER_AP_PASSWORD, strlen(STEPPER_AP_PASSWORD));
@@ -97,6 +113,11 @@ esp_err_t wifi_ap_start(void)
     ESP_RETURN_ON_ERROR(esp_wifi_set_config(WIFI_IF_AP, &wifi_cfg), TAG, "wifi config");
     ESP_RETURN_ON_ERROR(esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW20), TAG, "bandwidth");
     ESP_RETURN_ON_ERROR(esp_wifi_start(), TAG, "wifi start");
+
+    esp_err_t inact = esp_wifi_set_inactive_time(WIFI_IF_AP, STEPPER_AP_INACTIVE_S);
+    if (inact != ESP_OK) {
+        ESP_LOGW(TAG, "inactive time not set: %s", esp_err_to_name(inact));
+    }
 
     ESP_LOGI(TAG, "portal: http://192.168.4.1/  SSID \"%s\"  password \"%s\"",
              s_ssid, wifi_cfg.ap.authmode == WIFI_AUTH_OPEN ? "(open)" : STEPPER_AP_PASSWORD);

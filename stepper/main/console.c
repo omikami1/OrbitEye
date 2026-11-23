@@ -14,10 +14,13 @@
 
 #include "app_config.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "motion.h"
 #include "tmc2209.h"
+#include "web_server.h"
+#include "wifi_ap.h"
 
 static const char *TAG = "console";
 
@@ -47,6 +50,7 @@ static void print_help(void)
     reply("  speed <sps>    %d..%d steps/second", STEPPER_MIN_SPS, STEPPER_MAX_SPS);
     reply("  en <0|1>       driver enable (1 = energized)");
     reply("  status         show position/speed/state");
+    reply("  net            WiFi stations, WS clients, heap");
     reply("  tmc            dump TMC2209 identity and status");
     reply("  help           this text");
 }
@@ -114,6 +118,11 @@ static void handle_line(char *line)
         }
     } else if (strcmp(line, "status") == 0) {
         print_status();
+    } else if (strcmp(line, "net") == 0) {
+        reply("stations=%d  ws clients=%d  heap=%" PRIu32 "  heap_min=%" PRIu32,
+              wifi_ap_sta_count(), web_server_client_count(),
+              (uint32_t)esp_get_free_heap_size(),
+              (uint32_t)esp_get_minimum_free_heap_size());
     } else if (strcmp(line, "tmc") == 0) {
         tmc2209_info_t info;
         tmc2209_get_info(&info);

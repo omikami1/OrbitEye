@@ -79,6 +79,13 @@
 #define STEPPER_AP_PASSWORD    "curtain123"   /* >= 8 chars = WPA2, "" = open */
 #define STEPPER_AP_CHANNEL     6
 #define STEPPER_AP_MAX_CONN    4
+/*
+ * AP inactivity deauth. The WiFi default is 300 s, which kicks a phone that is
+ * merely idle (and then the page looks "broken" until it re-associates).
+ * 0 is rejected by the driver for AP mode, so use a long window instead; dead
+ * stations are reaped by the WS heartbeat on the application side.
+ */
+#define STEPPER_AP_INACTIVE_S  3600
 
 /* Console REPL for bench testing (dev only). */
 #define STEPPER_ENABLE_CONSOLE_REPL 1
