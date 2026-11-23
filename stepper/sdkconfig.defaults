@@ -12,6 +12,9 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 # WebSocket support for the control portal
 CONFIG_HTTPD_WS_SUPPORT=y
 CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+# IDF 6 completes the WS handshake without calling the URI handler, so the
+# client list is populated from the post-handshake callback instead.
+CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT=y
 
 # 1 kHz tick: finer granularity for the 10 Hz state publisher and step timing
 CONFIG_FREERTOS_HZ=1000

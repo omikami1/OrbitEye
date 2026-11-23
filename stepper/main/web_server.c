@@ -50,17 +50,19 @@ static volatile int s_client_count;
 
 /* ------------------------------------------------------------------ helpers */
 
-static void client_add(int fd)
+static bool client_add(int fd)
 {
     for (int i = 0; i < s_client_count; i++) {
         if (s_clients[i] == fd) {
-            return;
+            return false;
         }
     }
     if (s_client_count < MAX_WS_CLIENTS) {
         s_clients[s_client_count++] = fd;
         ESP_LOGI(TAG, "ws client %d connected (%d total)", fd, s_client_count);
+        return true;
     }
+    return false;
 }
 
 static void client_remove(int fd)
@@ -99,6 +101,36 @@ static void ws_frame_send(httpd_req_t *req, const char *json)
     };
     httpd_ws_send_frame(req, &frame);
 }
+
+/* Greet a freshly opened WS session: identity, then the current state. */
+static void ws_greet(httpd_req_t *req)
+{
+    char hello[WS_BUF_LEN];
+    snprintf(hello, sizeof(hello),
+             "{\"type\":\"hello\",\"fw\":\"%s\",\"ssid\":\"%s\","
+             "\"url\":\"%s\",\"usteps\":%u}",
+             FW_VERSION, wifi_ap_ssid(), web_server_url(), (unsigned)TMC_MICROSTEPS);
+    ws_frame_send(req, hello);
+
+    char state[WS_BUF_LEN];
+    state_json(state, sizeof(state));
+    ws_frame_send(req, state);
+}
+
+/*
+ * Called by httpd after the WS handshake completes. This is where a session
+ * joins the broadcast list, so a client that never sends anything still gets
+ * the 10 Hz state stream.
+ */
+#if CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
+static esp_err_t ws_post_handshake(httpd_req_t *req)
+{
+    if (client_add(httpd_req_to_sockfd(req))) {
+        ws_greet(req);
+    }
+    return ESP_OK;
+}
+#endif
 
 /* --------------------------------------------------------------- static files */
 
@@ -223,8 +255,13 @@ static void handle_ws_text(httpd_req_t *req, const char *payload, size_t len)
 
     char cmd[16];
     if (!json_get_str(json, "cmd", cmd, sizeof(cmd))) {
+        ESP_LOGW(TAG, "ws frame without cmd: %s", json);
         ws_frame_send(req, "{\"type\":\"err\",\"msg\":\"missing cmd\"}");
         return;
+    }
+    /* Pings arrive once per second while holding; keep them out of the log. */
+    if (strcmp(cmd, "ping") != 0) {
+        ESP_LOGI(TAG, "ws cmd %s", json);
     }
 
     bool ok = true;
@@ -262,21 +299,24 @@ static void handle_ws_text(httpd_req_t *req, const char *payload, size_t len)
 
 static esp_err_t ws_handler(httpd_req_t *req)
 {
+    int fd = httpd_req_to_sockfd(req);
+
+    /*
+     * IDF 6 handles the WS handshake inside httpd_uri.c and does not dispatch
+     * it to this handler, so this branch only matters on versions that do.
+     * For data frames req->method is left at 0, so it must not be mistaken for
+     * a handshake.
+     */
     if (req->method == HTTP_GET) {
-        int fd = httpd_req_to_sockfd(req);
-        client_add(fd);
-
-        char hello[WS_BUF_LEN];
-        snprintf(hello, sizeof(hello),
-                 "{\"type\":\"hello\",\"fw\":\"%s\",\"ssid\":\"%s\","
-                 "\"url\":\"%s\",\"usteps\":%u}",
-                 FW_VERSION, wifi_ap_ssid(), web_server_url(), (unsigned)TMC_MICROSTEPS);
-        ws_frame_send(req, hello);
-
-        char state[WS_BUF_LEN];
-        state_json(state, sizeof(state));
-        ws_frame_send(req, state);
+        if (client_add(fd)) {
+            ws_greet(req);
+        }
         return ESP_OK;
+    }
+
+    /* Fallback if the post-handshake callback is not compiled in. */
+    if (client_add(fd)) {
+        ws_greet(req);
     }
 
     httpd_ws_frame_t frame = { .type = HTTPD_WS_TYPE_TEXT };
@@ -316,8 +356,14 @@ static void broadcast_work(void *arg)
         .payload = (uint8_t *)json,
         .len = (size_t)len,
     };
-    for (int i = 0; i < s_client_count; i++) {
-        httpd_ws_send_frame_async(s_server, s_clients[i], &frame);
+    for (int i = 0; i < s_client_count;) {
+        if (httpd_ws_send_frame_async(s_server, s_clients[i], &frame) != ESP_OK) {
+            /* Drop it now; the close hook may not fire for a half-dead socket. */
+            ESP_LOGW(TAG, "ws client %d send failed, dropping", s_clients[i]);
+            s_clients[i] = s_clients[--s_client_count];
+        } else {
+            i++;
+        }
     }
 }
 
@@ -364,7 +410,11 @@ esp_err_t web_server_start(void)
         { .uri = "/style.css",   .method = HTTP_GET, .handler = css_get },
         { .uri = "/favicon.ico", .method = HTTP_GET, .handler = favicon_get },
         { .uri = "/ws",          .method = HTTP_GET, .handler = ws_handler,
-          .is_websocket = true },
+          .is_websocket = true,
+#if CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
+          .ws_post_handshake_cb = ws_post_handshake,
+#endif
+        },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
         ESP_RETURN_ON_ERROR(httpd_register_uri_handler(s_server, &uris[i]), TAG,
