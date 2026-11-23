@@ -1,3 +1,8 @@
+> **SUPERSEDED — DO NOT WIRE FROM THIS FILE.**
+> This is the original A4988 draft (5 V VDD, no UART). The build now uses a
+> TMC2209 BTT V1.3 in UART mode. Use `../../circuit.sch/simple.txt` and
+> `../../circuit.sch/stepper-tmc2209.png` instead.
+
 ## Circuit: ESP32 + A4988 + 12V stepper (curtain controller)
 
 ### Blocks (plain rectangles with labels)

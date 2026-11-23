@@ -29,14 +29,17 @@ Power: 12 V → buck → 5 V → ESP32 `5V`. ESP32 `3V3` → TMC `VIO`.
 1. **Power off.** Set the buck output to 5.0 V *before* the ESP32 is connected.
 2. Wire the common ground first (PSU, buck, ESP32, TMC2209).
 3. Verify with a multimeter that the motor's two coils read ~1–3 Ω each
-   (OA1–OA2 and OB1–OB2); never connect a coil pair across the two coils.
+   (A1–A2 and B1–B2). Wires that beep together are one coil; never put one
+   coil on A and the other on B.
 4. Double-check **VIO = 3.3 V**. On the BTT V1.3 the 1 kΩ is on the `RX` pad,
    so ESP32 TX goes straight to `RX` and ESP32 RX to `TX` — no extra resistor.
-5. Seat the TMC2209 with the correct orientation (EN/STEP side vs VM side —
-   reversing a stepstick destroys it).
-6. Power on and confirm 12 V at VM, 5 V at the ESP32, 3.3 V at VIO.
+5. Match every wire to the module **silkscreen label** (EN/MS1/MS2/RX/TX/CLK/
+   STEP/DIR on one edge, VS/GND/A2/A1/B1/B2/VIO/GND on the other). Reversing
+   VS and GND destroys the driver.
+6. Power on and confirm 12 V at VS, 5 V at the ESP32, 3.3 V at VIO.
 7. `idf.py -p /dev/ttyUSB0 monitor` — expect:
-   `tmc2209: TMC2209 online: version 0x21, 16 usteps (1/16), 800 mA rms, StealthChop`
+   `tmc2209: TMC2209 online: version 0x21, 16 usteps (1/16), 773 mA rms, StealthChop`
+   (773 mA is the nearest CS step to the 800 mA target with RSENSE = 0.11 Ω.)
 8. Type `tmc` → check `DRV_STATUS`, `SG`, `IFCNT`.
 9. Type `en 1`, then `move 3200` → exactly one revolution at 1/16 microstepping.
 10. Tune: `TMC_CURRENT_MA` in `main/app_config.h` (start low, raise only until
@@ -44,13 +47,17 @@ Power: 12 V → buck → 5 V → ESP32 `5V`. ESP32 `3V3` → TMC `VIO`.
 
 ## Safety
 
-- **Never unplug the motor while VM is powered** — the coil inductance spikes
+- **Never unplug the motor while VS is powered** — the coil inductance spikes
   and kills the driver.
 - TMC2209 runs hot by design; fit the heatsink.
-- With EN high (boot default) the motor free-wheel; firmware enables it only
+- With EN high (boot default) the motor free-wheels; firmware enables it only
   when a motion command arrives.
 - If the driver does not answer on UART the firmware keeps running and logs a
-  warning; motion commands are refused rather than stepping blindly.
+  warning. Step pulses are still generated (the driver may work on STEP/DIR
+  even when UART is miswired), so treat a `no TMC2209 response` warning as
+  "fix the UART wiring", not as a motion interlock.
+- Size the 12 V supply for the motor: ≥ 1 A per phase is a safe starting point
+  for a typical NEMA17 at 800 mA RMS.
 
 ## Rebuild / flash
 

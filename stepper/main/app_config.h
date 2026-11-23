@@ -15,7 +15,7 @@
  * MS1/MS2 tied to GND  -> UART address 0
  * CLK tied to GND      -> internal clock
  *
- * BTT V1.3 has no DIAG pad; stall monitoring is done over UART (SG_RESULT).
+ * DIAG is not wired in v1; stall monitoring is done over UART (SG_RESULT).
  *
  * IMPORTANT: TMC2209 VIO must be 3.3 V. Its logic thresholds are referenced
  * to VIO, so powering VIO from 5 V makes 3.3 V ESP32 signals marginal.
