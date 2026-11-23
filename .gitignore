@@ -1,0 +1,12 @@
+# ESP-IDF
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+*.bin
+*.elf
+*.map
+
+# IDE / OS
+.vscode/
+.DS_Store

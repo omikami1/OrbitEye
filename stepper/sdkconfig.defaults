@@ -1,0 +1,25 @@
+# Project-wide defaults. Applied when sdkconfig is generated
+# (delete sdkconfig + build/ and re-run `idf.py set-target esp32`).
+
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+
+# Run both cores at full speed (default is 160 MHz)
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# WebSocket support for the control portal
+CONFIG_HTTPD_WS_SUPPORT=y
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+
+# 1 kHz tick: finer granularity for the 10 Hz state publisher and step timing
+CONFIG_FREERTOS_HZ=1000
+
+# Speed over size -- the pulse engine runs from an ISR-driven peripheral
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# Keep the watchdog armed; the motion task blocks on hardware, never spins
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
