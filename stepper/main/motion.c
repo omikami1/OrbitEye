@@ -329,9 +329,9 @@ esp_err_t motion_init(void)
         return ESP_ERR_NO_MEM;
     }
 
-    ESP_LOGI(TAG, "ready: RMT %u Hz resolution, %d..%d sps, chunk ~%d ms",
+    ESP_LOGI(TAG, "ready: RMT %u Hz resolution, %d..%d sps, chunk ~%d ms, 1/%d microsteps",
              RMT_RESOLUTION_HZ, STEPPER_MIN_SPS, STEPPER_MAX_SPS,
-             STEPPER_CHUNK_TARGET_MS);
+             STEPPER_CHUNK_TARGET_MS, TMC_MICROSTEPS);
     return ESP_OK;
 }
 

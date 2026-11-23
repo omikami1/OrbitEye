@@ -17,6 +17,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "motion.h"
+#include "tmc2209.h"
 
 static const char *TAG = "console";
 
@@ -46,6 +47,7 @@ static void print_help(void)
     reply("  speed <sps>    %d..%d steps/second", STEPPER_MIN_SPS, STEPPER_MAX_SPS);
     reply("  en <0|1>       driver enable (1 = energized)");
     reply("  status         show position/speed/state");
+    reply("  tmc            dump TMC2209 identity and status");
     reply("  help           this text");
 }
 
@@ -112,6 +114,13 @@ static void handle_line(char *line)
         }
     } else if (strcmp(line, "status") == 0) {
         print_status();
+    } else if (strcmp(line, "tmc") == 0) {
+        tmc2209_info_t info;
+        tmc2209_get_info(&info);
+        reply("TMC2209 present=%d version=0x%02x usteps=1/%u current=%u mA %s",
+              info.present, info.version, info.microsteps, info.current_ma,
+              info.stealthchop ? "stealthchop" : "spreadcycle");
+        tmc2209_log_status();
     } else if (strcmp(line, "help") == 0 || strcmp(line, "?") == 0) {
         print_help();
     } else {

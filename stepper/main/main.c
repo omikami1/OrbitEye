@@ -20,6 +20,7 @@
 #include "app_config.h"
 #include "console.h"
 #include "motion.h"
+#include "tmc2209.h"
 
 static const char *TAG = "stepper";
 
@@ -59,7 +60,7 @@ static void stepper_gpio_safe_init(void)
     ESP_ERROR_CHECK(gpio_set_level(PIN_DIR, 0));
     ESP_ERROR_CHECK(gpio_set_level(PIN_STEP, 0));
 
-    ESP_LOGI(TAG, "A4988 parked: EN=%d (disabled), DIR=0, STEP=0", STEPPER_EN_DISABLED);
+    ESP_LOGI(TAG, "TMC2209 parked: EN=%d (disabled), DIR=0, STEP=0", STEPPER_EN_DISABLED);
 }
 
 void app_main(void)
@@ -67,6 +68,8 @@ void app_main(void)
     log_chip_info();
     stepper_gpio_safe_init();
 
+    /* Driver config first: it must be quiet before any STEP pulses appear. */
+    ESP_ERROR_CHECK(tmc2209_init());
     ESP_ERROR_CHECK(motion_init());
 
 #if STEPPER_ENABLE_CONSOLE_REPL

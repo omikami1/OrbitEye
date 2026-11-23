@@ -23,7 +23,7 @@ typedef struct {
 } motion_cmd_t;
 
 typedef struct {
-    int32_t pos_steps;  /* relative to boot */
+    int32_t pos_steps;  /* microsteps (1 STEP pulse = 1 microstep), relative to boot */
     uint16_t sps;
     bool moving;
     bool enabled;

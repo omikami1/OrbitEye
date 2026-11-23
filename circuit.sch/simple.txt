@@ -1,35 +1,56 @@
-## Circuit: ESP32 + A4988 + 12V stepper (curtain controller)
+## Circuit: ESP32 + TMC2209 + 12V stepper (curtain controller) — UART mode
+
+Current drawing: `stepper-tmc2209.png`
+(The older `stepper.png` / `stepper.excalidraw` describe the superseded A4988 draft.)
 
 ### Blocks (plain rectangles with labels)
 1. 12V Power Supply  (+12V, GND)
-2. Buck Converter 12V→5V  (IN+, IN−, OUT+, OUT−)
-3. ESP32  (5V, GND, GPIO26 STEP, GPIO27 DIR, GPIO25 EN)
-4. A4988 Driver  (VMOT, GND, VDD, GND, STEP, DIR, EN, 1A,1B,2A,2B)
-5. Stepper Motor  (A+, A−, B+, B−)
+2. Buck Converter 12V->5V  (IN+, IN-, OUT+, OUT-)
+3. ESP32 DevKit V1  (5V, 3V3, GND, GPIO26 STEP, GPIO27 DIR, GPIO25 EN,
+   GPIO16 UART TX, GPIO17 UART RX)
+4. TMC2209 module  (VM, GND, VIO, GND, EN, STEP, DIR, MS1, MS2, PDN_UART, CLK,
+   OA1, OA2, OB1, OB2, DIAG)
+5. Stepper Motor  (A+, A-, B+, B-)
 
 ### Power connections
-- 12V+ → A4988 VMOT
-- 12V+ → Buck IN+
-- Buck OUT+ (5V) → A4988 VDD
-- Buck OUT+ (5V) → ESP32 5V
-- All GND → one common ground line
+- 12V+ -> TMC2209 VM
+- 12V+ -> Buck IN+
+- Buck OUT+ (5V) -> ESP32 5V
+- ESP32 3V3 -> TMC2209 VIO      <-- 3.3 V, NEVER 5 V
+- All GND -> one common ground line (PSU, buck in/out, ESP32, TMC2209)
 
 ### Capacitors (draw as capacitor symbols)
-- 100µF across A4988 VMOT–GND
-- 470µF across ESP32 5V–GND
+- 100uF electrolytic across TMC2209 VM-GND
+- 100nF ceramic across TMC2209 VM-GND
+- 470uF across ESP32 5V-GND
+- 100nF across ESP32 3V3-GND
 
 ### Logic connections (label each wire)
-- ESP32 GPIO26 → A4988 STEP
-- ESP32 GPIO27 → A4988 DIR
-- ESP32 GPIO25 → A4988 EN
+- ESP32 GPIO26 -> TMC2209 STEP
+- ESP32 GPIO27 -> TMC2209 DIR
+- ESP32 GPIO25 -> TMC2209 EN        (active-low: high = driver off)
+- ESP32 GPIO16 -> 1k resistor -> TMC2209 PDN_UART   (UART TX)
+- ESP32 GPIO17 <- TMC2209 PDN_UART                   (UART RX, direct)
+- TMC2209 MS1 -> GND                (UART address 0)
+- TMC2209 MS2 -> GND                (UART address 0)
+- TMC2209 CLK -> GND                (internal clock)
+- TMC2209 DIAG -> ESP32 GPIO18      (optional, StallGuard end-stop)
 
 ### Motor connections
-- A4988 1A→A+, 1B→A−, 2A→B+, 2B→B−
+- TMC2209 OA1->A+, OA2->A-, OB1->B+, OB2->B-
+- (clones may label these 1A/1B/2A/2B instead)
+
+### Why UART mode
+- Current set in software (IHOLD_IRUN), no Vref pot
+- Microstepping set in software (CHOPCONF MRES), pins MS1/MS2 only set the address
+- StealthChop (quiet) or SpreadCycle (torque) selectable at runtime
+- SG_RESULT / DRV_STATUS readable: stall, over-temperature, open-load diagnostics
+- DIAG can later replace limit switches via StallGuard
 
 ### Style (keep it simple and standard)
-- Left→right: Power → Buck/ESP32 → A4988 → Motor
+- Left->right: Power -> Buck/ESP32 -> TMC2209 -> Motor
 - Single horizontal ground line at bottom; every GND connects to it
 - Orthogonal wires, no crossings through boxes
-- Color: red = +12V, orange = +5V, black = GND, blue = logic, green = motor
-- Title at top: "ESP32 + A4988 Curtain Controller"
-- No resistors are needed in this circuit — do not add any.
+- Color: red = +12V, orange = +5V, purple = +3.3V, black = GND,
+  blue = logic/UART, green = motor
+- Title at top: "ESP32 + TMC2209 Curtain Controller - UART mode"

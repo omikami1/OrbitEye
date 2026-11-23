@@ -1,31 +1,63 @@
 #pragma once
 
 #include "driver/gpio.h"
+#include "driver/uart.h"
 
 /*
- * A4988 wiring (see circuit.sch/simple.txt)
+ * TMC2209 wiring (see circuit.sch/simple.txt)
  *
  *   ESP32 GPIO26 -> STEP
  *   ESP32 GPIO27 -> DIR
- *   ESP32 GPIO25 -> EN
+ *   ESP32 GPIO25 -> EN      (active-low)
+ *   ESP32 GPIO16 -> 1k -> PDN_UART   (UART TX)
+ *   ESP32 GPIO17 <- PDN_UART         (UART RX)
+ *
+ * MS1/MS2 tied to GND  -> UART address 0
+ * CLK tied to GND      -> internal clock
+ *
+ * IMPORTANT: TMC2209 VIO must be 3.3 V. Its logic thresholds are referenced
+ * to VIO, so powering VIO from 5 V makes 3.3 V ESP32 signals marginal.
  */
 #define PIN_STEP GPIO_NUM_26
 #define PIN_DIR  GPIO_NUM_27
 #define PIN_EN   GPIO_NUM_25
 
-/* A4988 EN is active-low: high = driver disabled, motor free. */
+#define PIN_TMC_TX GPIO_NUM_16
+#define PIN_TMC_RX GPIO_NUM_17
+
+/* Optional: DIAG output for StallGuard-based end-stop detection (not wired yet) */
+#define PIN_TMC_DIAG GPIO_NUM_18
+
+#define TMC_UART_PORT UART_NUM_1
+#define TMC_UART_BAUD 115200
+#define TMC_UART_ADDR 0
+
+/* Module sense resistor (BTT/FYSETC TMC2209 stepsticks use 0.11 ohm). */
+#define TMC_RSENSE_OHM 0.11f
+
+/* Motor current (RMS mA) and hold-current percentage. */
+#define TMC_CURRENT_MA   800
+#define TMC_IHOLD_PERCENT 50
+
+/* Microsteps per full step (UART-controlled; 1/16 = 3200 per rev on a 1.8deg motor). */
+#define TMC_MICROSTEPS 16
+
+/* 1 = StealthChop (quiet), 0 = SpreadCycle (more torque at speed). */
+#define TMC_STEALTHCHOP 1
+
+/* A4988-compatible EN levels kept for clarity; TMC2209 uses the same polarity. */
 #define STEPPER_EN_DISABLED 1
 #define STEPPER_EN_ENABLED  0
 
 /* Which level on DIR means "up" */
 #define STEPPER_DIR_UP_LEVEL 1
 
-/* Step-rate limits (steps/second) */
+/* Step-rate limits (microsteps/second) */
 #define STEPPER_DEFAULT_SPS 800
 #define STEPPER_MIN_SPS     100
 #define STEPPER_MAX_SPS     4000
 
-/* RMT pulse shape: 1 MHz resolution, 2 us high time (A4988 needs >= 1 us) */
+/* RMT pulse shape: 1 MHz resolution, 2 us high time (TMC2209 needs >= 100 ns). */
 #define STEPPER_STEP_HIGH_US 2
 
 /*
