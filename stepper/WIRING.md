@@ -61,9 +61,11 @@ Power: 12 V → buck → 5 V → ESP32 `5V`. ESP32 `3V3` → TMC `VIO`.
 
 ## Portal / WiFi
 
-- **Socket health**: the ESP sends a WebSocket PING every 3 s; the browser
-  answers with PONG. A client that stays silent for 12 s is closed and its slot
-  freed, so a reconnecting phone never ends up behind zombie sessions.
+- **Socket health**: `session_close()` must call `close(fd)` itself — IDF only
+  closes the socket when `close_fn` is NULL. The previous omission leaked one
+  lwIP socket per HTTP/WS session; after a few tab closes `accept()` failed with
+  `ENFILE (23)` until reboot. The WS PING/PONG and 12 s liveness timer are kept
+  as defence in depth, but the leak was the actual root cause.
 - **Idle phones**: the SoftAP no longer deauths an idle station after 300 s
   (`STEPPER_AP_INACTIVE_S`) and delivers buffered traffic on every beacon
   (DTIM = 1). The page also forces a clean reconnect if it sees no telemetry

@@ -11,9 +11,11 @@
 #include "web_server.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "app_config.h"
 #include "esp_check.h"
@@ -29,7 +31,7 @@
 
 static const char *TAG = "web";
 
-#define FW_VERSION       "0.3.0"
+#define FW_VERSION       "0.3.1"
 #define MAX_WS_CLIENTS   4
 #define WS_BUF_LEN       192
 #define HTTPD_STACK      8192
@@ -461,6 +463,18 @@ static void status_task(void *arg)
 static void session_close(httpd_handle_t hd, int sockfd)
 {
     client_remove(sockfd);
+
+    /*
+     * CRITICAL: when close_fn is configured, httpd does NOT close the socket
+     * itself (see httpd_sess_delete: it calls close() only in the else branch).
+     * Skipping this leaks one lwIP socket per session; after a handful of
+     * tab closes accept() fails forever with ENFILE (errno 23).
+     * The fd may already be dead (IDF logs this for stack-closed sessions),
+     * so a failure here is harmless.
+     */
+    if (close(sockfd) != 0) {
+        ESP_LOGD(TAG, "session close fd %d: errno %d", sockfd, errno);
+    }
 }
 
 /* --------------------------------------------------------------------- setup */
