@@ -261,6 +261,15 @@ input[type="range"]::-moz-range-thumb {
   transition: opacity .2s ease;
 }
 
+.credit {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 8px 0 24px;
+}
+
+.credit a { color: #7dd3fc; text-decoration: none; }
+
 .hidden { opacity: 0; pointer-events: none; }
 
 body.holding .jogbtn.up,

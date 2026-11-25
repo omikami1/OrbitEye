@@ -12,6 +12,8 @@ Two independent systems, on purpose:
 - **Motion** — ESP32 SoftAP → WebSocket portal → TMC2209 → NEMA17 stepper.
 - **Vision** — phone camera → DroidCam → PC → YOLO11n ONNX → MJPEG web viewer.
 
+Built by [@omikami1](https://t.me/omikami1).
+
 ## Demos
 
 People and object detection on the live camera feed:
@@ -167,6 +169,10 @@ Details, model options, endpoints, and troubleshooting: [`vision/README.md`](vis
   possible next step.
 - Tested with an ESP32-D0WD-V3 + BTT TMC2209 V1.3 and YOLO11n on CPU.
 
+## Credits
+
+Powered by [@omikami1](https://t.me/omikami1) — questions, ideas, and build photos welcome.
+
 ## License
 
-No license file is included yet. Add one (for example MIT) before distributing.
+[MIT](LICENSE) — see [`LICENSE`](LICENSE).

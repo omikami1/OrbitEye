@@ -192,6 +192,7 @@ def main():
   <div class=k>model</div><div><code>{args.model}</code> @ {args.imgsz}</div>
   <div class=k>links</div><div><a href="/stats" style="color:#7dd3fc">/stats</a>
    &nbsp; <a href="/snapshot" style="color:#7dd3fc">/snapshot</a></div>
+  <div class=k>powered by</div><div><a href="https://t.me/omikami1" target="_blank" rel="noopener" style="color:#7dd3fc">@omikami1</a></div>
  </div>
 </div>
 <script>
