@@ -75,8 +75,8 @@
 #define STEPPER_DEADMAN_MS 2000
 
 /* SoftAP portal */
-#define STEPPER_AP_SSID_PREFIX "Stepper-"
-#define STEPPER_AP_PASSWORD    "curtain123"   /* >= 8 chars = WPA2, "" = open */
+#define STEPPER_AP_SSID_PREFIX "OrbitEye-"
+#define STEPPER_AP_PASSWORD    "orbiteye123"  /* >= 8 chars = WPA2, "" = open */
 #define STEPPER_AP_CHANNEL     6
 #define STEPPER_AP_MAX_CONN    4
 /*

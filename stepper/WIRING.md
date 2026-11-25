@@ -1,4 +1,4 @@
-# Wiring & bring-up — ESP32 + TMC2209
+# Wiring & bring-up — OrbitEye pan mount (ESP32 + TMC2209)
 
 Module pinout: [`circuit.sch/tmc2209-v1.3-pinout.webp`](../circuit.sch/tmc2209-v1.3-pinout.webp)
 

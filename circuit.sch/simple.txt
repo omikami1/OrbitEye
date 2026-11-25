@@ -1,4 +1,4 @@
-## Circuit: ESP32 + TMC2209 + 12V stepper (curtain controller) — UART mode
+## Circuit: ESP32 + TMC2209 + 12 V stepper pan mount — UART mode
 
 Current drawing: `stepper-tmc2209.png` (editable source: `stepper-tmc2209.excalidraw`)
 Module pinout reference: `tmc2209-v1.3-pinout.webp`
@@ -53,4 +53,4 @@ Module pinout reference: `tmc2209-v1.3-pinout.webp`
 - Orthogonal wires, no crossings through boxes
 - Color: red = +12V, orange = +5V, purple = +3.3V, black = GND,
   blue = logic/UART, green = motor
-- Title at top: "ESP32 + TMC2209 Curtain Controller - UART mode"
+- Title at top: "OrbitEye — ESP32 + TMC2209 Pan Mount - UART mode"

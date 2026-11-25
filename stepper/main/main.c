@@ -1,7 +1,7 @@
 /*
- * ESP32 stepper curtain controller
+ * OrbitEye — ESP32 + TMC2209 pan mount controller
  *
- * Boot: report the chip, park the A4988 in a safe state, start the motion
+ * Boot: report the chip, park the driver in a safe state, start the motion
  * engine (core 1) and the bench console (dev). The WiFi portal comes next.
  */
 
@@ -37,7 +37,7 @@ static void log_chip_info(void)
     uint8_t mac[6];
     esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
 
-    ESP_LOGI(TAG, "ESP32 stepper controller booting");
+    ESP_LOGI(TAG, "OrbitEye pan mount booting");
     ESP_LOGI(TAG, "chip: %s rev v%d.%d, %d core(s), cpu %d MHz",
              CONFIG_IDF_TARGET, chip.revision / 100, chip.revision % 100,
              chip.cores, CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);

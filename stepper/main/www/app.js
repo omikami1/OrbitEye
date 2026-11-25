@@ -1,4 +1,4 @@
-/* Stepper curtain portal: WS client, hold-to-jog, live telemetry. */
+/* OrbitEye portal: WS client, hold-to-pan, live telemetry. */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -105,12 +105,16 @@ el.stop.addEventListener("pointerdown", (e) => {
 window.addEventListener("blur", endHold);
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
-  if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") startHold("up");
-  else if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") startHold("down");
+  const k = e.key.toLowerCase();
+  if (e.key === "ArrowLeft" || k === "a" || e.key === "ArrowUp" || k === "w") startHold("up");
+  else if (e.key === "ArrowRight" || k === "d" || e.key === "ArrowDown" || k === "s") startHold("down");
   else if (e.key === " ") { endHold(); send({ cmd: "stop" }); }
 });
 window.addEventListener("keyup", (e) => {
-  if (["ArrowUp", "ArrowDown", "w", "W", "s", "S"].includes(e.key)) endHold();
+  const k = e.key.toLowerCase();
+  if (["arrowleft", "arrowright", "arrowup", "arrowdown", "a", "d", "w", "s"].includes(k)) {
+    endHold();
+  }
 });
 
 /* --------------------------------------------------------------- controls */
@@ -139,7 +143,7 @@ function render() {
   const revs = state.pos / (200 * (state.usteps || 16));
   el.rev.textContent = `${revs.toFixed(2)} rev`;
   el.dir.textContent = state.moving
-    ? (state.dir === "up" ? "▲ moving up" : "▼ moving down")
+    ? (state.dir === "up" ? "◀ panning left" : "panning right ▶")
     : "idle";
   el.enable.checked = state.en;
   el.driver.textContent = state.driver ? "online" : "no response";
@@ -160,7 +164,7 @@ function handleMessage(msg) {
     Object.assign(state, msg);
     render();
   } else if (msg.type === "hello") {
-    el.ssid.textContent = msg.ssid || "stepper";
+    el.ssid.textContent = msg.ssid || "OrbitEye";
     logLine(`connected to ${msg.ssid} · fw ${msg.fw}`);
   } else if (msg.type === "err") {
     logLine(`error: ${msg.msg}`);
