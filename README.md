@@ -22,7 +22,9 @@ People and object detection on the live camera feed:
 
 Pan mount rotating the camera:
 
-[![Pan mount rotating](media/pan-rotation.jpg)](media/pan-rotation.mp4)
+[![Pan mount rotating — click to play](media/pan-rotation.jpg)](https://github.com/user-attachments/assets/4232b825-5307-4f10-9505-2bccce3f380b)
+
+[Local mirror of the clip](media/pan-rotation.mp4).
 
 ## How it works
 
@@ -85,8 +87,8 @@ to `OrbitEye-XXXXXX` to drive the mount.
 │   ├── yolo_onnx.py      letterbox + inference + NMS
 │   ├── run.sh            one-command launcher
 │   └── models/           yolo11n.onnx, yolo11n-int8.onnx
-├── circuit.sch/          schematic, editable source, TMC2209 pinout
-└── media/                demo GIF/video
+├── circuit.sch/          schematic, pinout, README.md (wiring detail)
+└── media/                demo GIF + video poster
 ```
 
 ## Hardware
@@ -100,8 +102,10 @@ to `OrbitEye-XXXXXX` to drive the mount.
 | Buck converter | 12 V → 5 V for the ESP32 |
 | Phone holder / pan stand | mounted on the stepper shaft; phone runs DroidCam |
 
-Full pin map and bring-up checklist: [`stepper/WIRING.md`](stepper/WIRING.md).
-Schematic: [`circuit.sch/stepper-tmc2209.png`](circuit.sch/stepper-tmc2209.png).
+![Wiring schematic: ESP32, TMC2209 and stepper](circuit.sch/stepper-tmc2209.png)
+
+Wiring detail and pinout: [`circuit.sch/README.md`](circuit.sch/README.md) ·
+bring-up checklist: [`stepper/WIRING.md`](stepper/WIRING.md).
 
 > **TMC2209 VIO must be 3.3 V.** Never power VIO from 5 V. Never unplug the motor
 > while VS is powered.
