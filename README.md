@@ -28,25 +28,7 @@ Pan mount rotating the camera:
 
 ## How it works
 
-```
-                 MOTION (private ESP32 SoftAP)                    VISION (home LAN)
-
-  phone / laptop                 ESP32 DevKit V1                phone on the mount
-  ┌────────────┐   WebSocket   ┌──────────────────┐            ┌──────────────────┐
-  │ browser    │──────────────▶│ httpd + WS       │            │ DroidCam app     │
-  │ 192.168.4.x│               │ motion core 1    │            │ camera + Wi-Fi   │
-  └────────────┘               │ RMT step pulses  │            └────────┬─────────┘
-                               └────────┬─────────┘                     │
-                                        │ STEP/DIR/EN + UART            │ MJPEG/JPEG
-                                        ▼                               ▼
-                               ┌──────────────────┐            ┌──────────────────┐
-                               │ TMC2209 → NEMA17 │            │ PC               │
-                               │ pan stand        │            │ droidcam-cli     │
-                               └──────────────────┘            │  → /dev/video2   │
-                                                               │ YOLO11n + ONNX   │
-                                                               │ FastAPI :8000    │
-                                                               └──────────────────┘
-```
+![flow](media/flow.png)
 
 The two paths are deliberately separate: video bandwidth never goes through the
 ESP32, and the motion link stays responsive even while inference is busy. The
